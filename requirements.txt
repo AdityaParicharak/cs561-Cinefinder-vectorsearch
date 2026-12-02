@@ -1,0 +1,6 @@
+transformers<5.0.0
+sentence-transformers<5.0.0
+einops
+psycopg2-binary
+flask
+flask-cors

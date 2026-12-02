@@ -1,0 +1,10 @@
+Index Type,Setting,Avg Latency (ms),Avg Recall@10
+Exact KNN,exact,21.4,1.0
+IVFFlat,probes=1,0.51,0.54
+IVFFlat,probes=5,0.57,0.81
+IVFFlat,probes=10,0.68,0.87
+IVFFlat,probes=20,1.1,0.94
+HNSW,ef=10,0.59,0.9
+HNSW,ef=20,0.66,0.98
+HNSW,ef=40,0.81,0.99
+HNSW,ef=100,1.2,1.0

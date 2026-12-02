@@ -1,0 +1,398 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>CineFinder | Semantic Movie Search</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+
+    <!-- Navigation Header -->
+
+    <header class="navbar">
+
+        <a href="index.html" class="logo">
+            <i class="fa-solid fa-film"></i>
+            CINE<span>FINDER</span>
+        </a>
+
+        <nav>
+            <a href="#search">Discover</a>
+            <a href="#results">Results</a>
+        </nav>
+
+        <div class="nav-label">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            Semantic Search
+        </div>
+
+    </header>
+
+
+    <!-- Main Search Section -->
+
+    <section class="hero" id="search">
+
+        <div class="hero-content">
+
+            <div class="tagline">
+                DISCOVER BEYOND THE TITLE
+            </div>
+
+            <h1>
+                Describe it.
+                <em>We'll find it.</em>
+            </h1>
+
+            <p class="subtitle">
+                Remember the story, but not the name?
+                Discover movies through the plots, characters,
+                and scenes you remember.
+            </p>
+
+
+            <!-- Search Container -->
+
+            <form id="searchForm" class="search-container">
+
+                <div class="input-heading">
+
+                    <label for="description">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        Describe your movie
+                    </label>
+
+                    <span class="semantic-label">
+                        Semantic Search
+                    </span>
+
+                </div>
+
+                <textarea
+                    id="description"
+                    maxlength="2000"
+                    required
+                    placeholder="A movie about a father who travels through space to save humanity while his daughter grows older on Earth..."
+                ></textarea>
+
+                <div class="character-count" id="characterCount">
+                    0 / 2000
+                </div>
+
+
+                <!-- Optional Filters -->
+
+                <div class="filter-heading">
+
+                    <span>
+                        <i class="fa-solid fa-sliders"></i>
+                        Refine your search
+                    </span>
+
+                    <small>Optional filters</small>
+
+                </div>
+
+                <div class="filters">
+
+                    <!-- Release Year -->
+
+                    <div class="filter-group">
+
+                        <label for="year">
+                            <i class="fa-regular fa-calendar"></i>
+                            Release Year
+                        </label>
+
+                        <select id="year">
+                            <option value="">Any Year</option>
+                        </select>
+
+                    </div>
+
+
+                    <!-- Language -->
+
+                    <div class="filter-group">
+
+                        <label for="language">
+                            <i class="fa-solid fa-globe"></i>
+                            Language
+                        </label>
+
+                        <select id="language">
+
+                            <option value="">Any Language</option>
+                            <option value="English">English</option>
+                            <option value="Hindi">Hindi</option>
+                            <option value="Telugu">Telugu</option>
+                            <option value="Tamil">Tamil</option>
+                            <option value="Malayalam">Malayalam</option>
+                            <option value="Kannada">Kannada</option>
+                            <option value="Korean">Korean</option>
+                            <option value="Japanese">Japanese</option>
+                            <option value="French">French</option>
+                            <option value="Spanish">Spanish</option>
+                            <option value="German">German</option>
+                            <option value="Chinese">Chinese</option>
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- Genre -->
+
+                    <div class="filter-group">
+
+                        <label for="genre">
+                            <i class="fa-solid fa-masks-theater"></i>
+                            Genre
+                        </label>
+
+                        <select id="genre">
+
+                            <option value="">Any Genre</option>
+                            <option value="Action">Action</option>
+                            <option value="Adventure">Adventure</option>
+                            <option value="Animation">Animation</option>
+                            <option value="Comedy">Comedy</option>
+                            <option value="Crime">Crime</option>
+                            <option value="Documentary">Documentary</option>
+                            <option value="Drama">Drama</option>
+                            <option value="Fantasy">Fantasy</option>
+                            <option value="Horror">Horror</option>
+                            <option value="Mystery">Mystery</option>
+                            <option value="Romance">Romance</option>
+                            <option value="Sci-Fi">Science Fiction</option>
+                            <option value="Thriller">Thriller</option>
+                            <option value="War">War</option>
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- Viewer Age -->
+
+                    <div class="filter-group">
+
+                        <label for="age">
+                            <i class="fa-solid fa-user-shield"></i>
+                            Viewer's Age
+                        </label>
+
+                        <select id="age">
+                            <option value="">Any Age</option>
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Search Buttons -->
+
+                <div class="form-actions">
+
+                    <button type="reset" class="reset-button">
+
+                        <i class="fa-solid fa-rotate-left"></i>
+                        Reset Search
+
+                    </button>
+
+                    <button type="submit"
+                            class="search-button"
+                            id="searchButton">
+
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        Find Matching Movies
+
+                    </button>
+
+                </div>
+
+            </form>
+
+
+            <!-- Example Searches -->
+
+            <div class="examples">
+
+                <span>Try an example:</span>
+
+                <button
+                    class="example-button"
+                    data-description="A thief who enters people's dreams to steal secrets and plant ideas."
+                >
+                    Dreams within dreams
+                </button>
+
+                <button
+                    class="example-button"
+                    data-description="A lonely robot left on an abandoned Earth who falls in love with another robot."
+                >
+                    A lonely robot
+                </button>
+
+                <button
+                    class="example-button"
+                    data-description="Three engineering students navigate friendship, college life and academic pressure."
+                >
+                    College friendships
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- Search Results -->
+
+    <main class="results-section" id="results">
+
+        <div class="results-header">
+
+            <div>
+
+                <div class="section-tag">
+                    YOUR DISCOVERIES
+                </div>
+
+                <h2>Matching Movies</h2>
+
+                <p id="resultCount">
+                    Your search results will appear here.
+                </p>
+
+            </div>
+
+            <div class="ranking-label">
+
+                <i class="fa-solid fa-arrow-down-wide-short"></i>
+                Ranked by similarity
+
+            </div>
+
+        </div>
+
+
+        <!-- Loading Animation -->
+
+        <div id="loading" class="loading hidden">
+
+            <div class="spinner"></div>
+
+            <h3>Finding your movie...</h3>
+
+            <p>Searching for semantically similar movie descriptions.</p>
+
+        </div>
+
+
+        <!-- Initial Empty State -->
+
+        <div id="emptyState" class="empty-state">
+
+            <div class="empty-icon">
+                <i class="fa-solid fa-clapperboard"></i>
+            </div>
+
+            <h3>Your next favorite movie awaits.</h3>
+
+            <p>
+                Describe a movie above and discover
+                stories that match your search.
+            </p>
+
+        </div>
+
+
+        <!-- Error Message -->
+
+        <div id="errorMessage"
+             class="error-message hidden"
+             role="alert">
+        </div>
+
+
+        <!-- Dynamic Movie Results -->
+
+        <div id="movieGrid"
+             class="movie-grid"
+             aria-live="polite">
+        </div>
+
+    </main>
+
+
+    <!-- Movie Details Popup -->
+
+    <dialog id="movieModal">
+
+        <button id="closeModal"
+                class="close-modal"
+                aria-label="Close movie details">
+
+            <i class="fa-solid fa-xmark"></i>
+
+        </button>
+
+        <div id="modalContent"></div>
+
+    </dialog>
+
+
+    <!-- Footer -->
+
+    <footer>
+
+        <div class="footer-logo">
+            <i class="fa-solid fa-film"></i>
+            CINEFINDER
+        </div>
+
+        <p>Discover movies through meaning, not just keywords.</p>
+
+        <div class="footer-tech">
+
+            <span>
+                <i class="fa-solid fa-database"></i>
+                SQL Database
+            </span>
+
+            <span>
+                <i class="fa-solid fa-brain"></i>
+                Vector Search
+            </span>
+
+            <span>
+                <i class="fa-solid fa-film"></i>
+                Designed for 5,000 Movies
+            </span>
+
+        </div>
+
+        <p class="copyright">
+            CS561 | CineFinder Movie Discovery System
+        </p>
+
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
