@@ -2,6 +2,7 @@
 
 **Course:** CS 561 — Advanced Database Concepts (Fall 2026)  
 **Group 2:** Aditya Paricharak, Evangeline Madhumitha Amala Andrew, Dave Majeed
+**Demo Video:** [Watch the CineFinder Demo on YouTube](https://www.youtube.com/watch?v=-WBKSAQjUqo)
 
 ---
 
