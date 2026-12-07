@@ -11,7 +11,7 @@
 
 Normal movie search only looks for exact matching words. If you type *"psychological thrillers with unexpected plot twists,"* a standard keyword search looks for those literal words inside a movie's title or description. If a great thriller uses different words to describe its story, regular search misses it completely.
 
-**CineFinder** fixes this by searching based on **meaning** instead of exact words. We built the whole search engine directly inside **PostgreSQL 16** using the **`pgvector`** extension. Instead of pulling thousands of movies into Python and sorting them there, our SQL database handles the math, indexing, and filtering itself.
+**CineFinder** fixes this by searching based on **meaning** instead of exact words. Instead of pulling 10,000 rows and 768-float embeddings into Python to score and sort them in application memory, we built the retrieval engine directly inside **PostgreSQL 16** with **`pgvector`**. Filtering, distance math, index tuning, and top-$K$ ranking all happen inside SQL, keeping the Flask backend lightweight and easy to run locally.
 
 ---
 
@@ -19,47 +19,47 @@ Normal movie search only looks for exact matching words. If you type *"psycholog
 
 Think of CineFinder like a smart library where every movie is stored with a numerical "fingerprint" of its plot and vibe:
 
-1. **Dockerized Database (`docker-compose.yml`):** PostgreSQL 16 with `pgvector` runs inside a Docker container (`cs561_pgvector` on port `5433`), with our local `./data` folder mounted directly into the container so SQL can read our dataset cleanly.
-2. **Loading 10,000 Movies (`schema_and_load.sql`):** We used PostgreSQL's native `COPY` command to load 10,000 movies (`1888–2024`) from `movies_10000_nomic.csv` into a staging table, converted each movie's text embedding into a 768-number vector (`VECTOR(768)`), and inserted the clean rows into our `movies` table.
+1. **Dockerized Database (`docker-compose.yml`):** PostgreSQL 16 with `pgvector` runs inside a Docker container (`cs561_pgvector` on port `5433`), with our local `./data` folder mounted directly into the container so SQL can ingest data cleanly without moving giant files around manually.
+2. **Loading 10,000 Movies (`schema_and_load.sql`):** We used PostgreSQL's `COPY` command to load 10,000 movies (`1888–2024`) from `movies_10000_nomic.csv` into a staging table, cast the 768-dimensional embedding strings into `VECTOR(768)`, and inserted clean rows into our `movies` table (`entertainment_id`, `name`, `type`, `year`, `genre`, `language`, `rating`, `description`, `embedding_text`, `runtime`, `tagline`, `popularity`, `embedding_768d`).
 3. **Speeding Up Search (`indexes_and_functions.sql`):**
-   * **HNSW Vector Index (`idx_movies_hnsw`):** Organizes all 10,000 movie vectors into a fast shortcut map so PostgreSQL does not have to check every single movie one by one.
-   * **B-Tree Metadata Indexes:** Standard database indexes on `year`, `rating`, and `language` so filters run fast.
-   * **SQL Stored Functions:** `search_movies_semantic()` handles filtering and similarity ranking in one SQL call, and `find_similar_movies()` finds similar titles using pure SQL with zero Python.
-4. **Lightweight Web App (`app.py` + `frontend/`):** When a user types a movie description in the browser, Flask (port `5001`) turns that text into a 768-number vector using `nomic-ai/nomic-embed-text-v1.5` and hands it straight to PostgreSQL to fetch the top matches.
+  - **HNSW Vector Index (`idx_movies_hnsw`):** Organizes all 10,000 movie vectors into a multi-layer proximity graph so PostgreSQL doesn't have to brute-force scan every row on every query.
+  - **B-Tree Metadata Indexes:** Indexes on `year`, `rating`, and `language` speed up structured attribute filtering before or alongside vector search.
+  - **SQL Stored Functions:** `search_movies_semantic()` executes filtered semantic search and transaction-scoped `hnsw.ef_search` tuning in one SQL call, while `find_similar_movies()` computes "more like this" recommendations purely in SQL with zero Python loops.
+4. **Lightweight Web App (`app.py` + `frontend/`):** When a user types a natural-language query or applies filters in the browser, Flask (port `5001`) encodes the query text into a 768-dimensional vector using `nomic-ai/nomic-embed-text-v1.5` and calls PostgreSQL directly to return ranked movie matches.
 
 ---
 
 ## 3. How the Math and Search Algorithms Work
 
 ### 3.1 Measuring Similarity (Cosine Distance)
-Every movie and search query is represented as a list of 768 numbers (a vector). PostgreSQL's `<=>` operator measures the angle between the user's query vector ($\mathbf{q}$) and each movie vector ($\mathbf{m}$):
+Every movie and search query is represented as a 768-dimensional vector. PostgreSQL's `<=>` operator computes Cosine Distance between the query vector ($\mathbf{q}$) and a movie vector ($\mathbf{m}$):
 
 $$d_{\cos}(\mathbf{q}, \mathbf{m}) = 1 - \frac{\mathbf{q} \cdot \mathbf{m}}{\|\mathbf{q}\|_2 \|\mathbf{m}\|_2}$$
 
-We convert that distance into a simple similarity score ($1 - \text{distance}$):
-* **Closer to `1.0`:** Very similar meaning and vibe.
-* **Closer to `0.0`:** Unrelated story.
+We convert that distance into a similarity score ($1 - d_{\cos}(\mathbf{q}, \mathbf{m})$):
+- **Closer to `1.0`:** Tighter semantic alignment in plot, tone, or theme.
+- **Closer to `0.0`:** Weak or unrelated semantic match.
 
 **Step-by-Step Example (Simplified 3-Number Vectors):**  
-Suppose a user searches for a dark mystery ($\mathbf{q} = [0.8, 0.6, 0.0]$) and we compare two movies:
-* **Movie A (Psychological Thriller):** $\mathbf{m}_A = [0.8, 0.6, 0.0]$
+Suppose a user searches for a dark mystery ($\mathbf{q} = [0.8, 0.6, 0.0]$) and we compare two candidate movies:
+- **Movie A (Psychological Thriller):** $\mathbf{m}_A = [0.8, 0.6, 0.0]$
   1. Dot product: $(0.8 \times 0.8) + (0.6 \times 0.6) + (0.0 \times 0.0) = 0.64 + 0.36 + 0 = 1.00$
   2. Vector lengths: $\|\mathbf{q}\|_2 = \sqrt{0.64 + 0.36} = 1.00$, and $\|\mathbf{m}_A\|_2 = 1.00$
-  3. Cosine distance: $1 - \frac{1.00}{1.00 \times 1.00} = 0.00 \rightarrow \text{Similarity} = \mathbf{1.00}$ (exact match)
-* **Movie B (Light Family Comedy):** $\mathbf{m}_B = [0.0, 0.0, 1.0]$
+  3. Cosine distance: $1 - \frac{1.00}{1.00 \times 1.00} = 0.00 \rightarrow \text{Similarity} = \mathbf{1.00}$ (exact directional match)
+- **Movie B (Light Family Comedy):** $\mathbf{m}_B = [0.0, 0.0, 1.0]$
   1. Dot product: $(0.8 \times 0) + (0.6 \times 0) + (0.0 \times 1.0) = 0.00$
-  2. Cosine distance: $1 - \frac{0.00}{1.00 \times 1.00} = 1.00 \rightarrow \text{Similarity} = \mathbf{0.00}$ (no match)
+  2. Cosine distance: $1 - \frac{0.00}{1.00 \times 1.00} = 1.00 \rightarrow \text{Similarity} = \mathbf{0.00}$ (orthogonal / unrelated)
 
 ### 3.2 Comparing the Three Search Methods
-* **Exact KNN (Brute-Force Scan):** Checks all 10,000 movies one by one. It gives `1.00` (perfect) accuracy, but gets slower as the table grows.
-* **IVFFlat (Cluster Buckets):** Groups movies into `100` clusters (`lists = 100`). At search time, `probes` controls how many buckets PostgreSQL opens. Checking fewer buckets is fast, but can miss good matches sitting in neighboring buckets.
-* **HNSW (Multi-Layer Shortcut Graph):** Builds a layered network of links (`m = 16`, `ef_construction = 64`). Upper layers take big jumps across the dataset, and lower layers zoom in on the closest neighbors. `ef_search` controls how carefully it explores before picking the top 10.
+- **Exact KNN (Sequential / Brute-Force Scan):** Evaluates `<=>` across all 10,000 rows to get `1.00` ground-truth Recall@10, trading higher scan latency as row count grows.
+- **IVFFlat (Cluster Buckets):** Partitions vectors into `100` Voronoi clusters (`lists = 100`) using k-means. At query time, `probes` sets how many clusters to visit—fast at low `probes`, but prone to missing boundary neighbors if `probes` is too small.
+- **HNSW (Multi-Layer Shortcut Graph):** Builds a hierarchical graph (`m = 16`, `ef_construction = 64`) where upper layers jump across distant regions and lower layers refine local neighbors. `ef_search` controls candidate queue breadth during search.
 
 ---
 
 ## 4. Benchmark Results on 10,000 Movies
 
-We tested 10 natural-language queries against our 10,000-movie table and compared speed (**Avg Latency**) against accuracy (**Avg Recall@10**, which measures how many of the true top 10 movies were found).
+We ran 10 natural-language queries against our 10,000-row `movies` table (`benchmark_and_filters.py`) and measured **Avg Latency (ms)** alongside **Avg Recall@10** against Exact KNN ground truth.
 
 ### 4.1 Speed vs. Accuracy: Exact KNN vs. IVFFlat vs. HNSW
 
@@ -76,8 +76,8 @@ We tested 10 natural-language queries against our 10,000-movie table and compare
 | HNSW | `ef=100` | 1.20 | 1.00 | 17.8x |
 
 **What This Means:**
-* **HNSW clearly beats IVFFlat:** At `ef=20` (`0.66 ms`), HNSW already finds `0.98` of the exact top 10 movies—beating IVFFlat's best setting (`probes=20`, `0.94` recall at `1.10 ms`).
-* **Best everyday setting:** HNSW at `ef=40` takes **`0.81 ms`** (**26.4x faster** than Exact KNN's `21.40 ms`) while keeping **`0.99` Recall@10**. Pushing `ef=100` reaches **`1.00` Recall@10** in **`1.20 ms`**.
+- **HNSW dominates IVFFlat on the accuracy-latency curve:** At `ef=20` (`0.66 ms`), HNSW already hits `0.98` Recall@10, beating IVFFlat's highest tested setting (`probes=20` at `0.94` Recall@10 and `1.10 ms`).
+- **Sweet spot vs. near-exact:** HNSW at `ef=40` delivers **`0.81 ms`** (**26.4x faster** than Exact KNN's `21.40 ms`) with **`0.99` Recall@10**, while `ef=100` hits **`1.00` Recall@10** in **`1.20 ms`**.
 
 ### 4.2 Combining Filters (Year, Genre, Rating) with Vector Search
 
@@ -91,16 +91,16 @@ We tested 10 natural-language queries against our 10,000-movie table and compare
 | Strict Filter (`Comedy, year >= 2000, rating >= 7.0`) | HNSW (`ef=200`) | 10.0 | 1.64 | 1.00 |
 
 **What This Means:**
-* **Broad filters still need HNSW:** When filtering only by `year >= 2000`, thousands of movies still qualify, so HNSW (`ef=40`) cuts search time from `13.44 ms` down to **`0.91 ms`** (**14.8x faster**) with `0.97` Recall@10.
-* **Strict filters shrink the work automatically:** When combining three filters (`Comedy`, `year >= 2000`, `rating >= 7.0`), PostgreSQL uses our B-tree index (`idx_movies_rating`) to narrow 10,000 movies down to just 198 candidates before sorting, keeping latency between **`1.64 ms` and `4.03 ms`** with `1.00` Recall@10.
+- **Broad filters still benefit heavily from HNSW:** Filtering only on `year >= 2000` leaves a large candidate pool, so HNSW (`ef=40`) drops average latency from `13.44 ms` to **`0.91 ms`** (**14.8x faster**) while maintaining `0.97` Recall@10.
+- **Strict filters narrow the candidate space early:** Adding `Comedy`, `year >= 2000`, and `rating >= 7.0` leverages B-tree selectivity (`idx_movies_rating`) to trim candidates down to ~198 rows, keeping latency between **`1.64 ms` and `4.03 ms`** at `1.00` Recall@10.
 
 ### 4.3 Pure SQL Recommendations & Disk Footprint
-* **SQL-Only "More Like This" Test:** Calling `SELECT * FROM find_similar_movies('Road Trip', 5);` returned *College Road Trip* (`0.7548`), *Fast Lane to Malibu* (`0.7532`), *Sex Drive* (`0.7312`), *The Hitcher* (`0.6941`), and *100 Mile Rule* (`0.6921`) directly from SQL with zero Python code.
-* **Storage Cost (`v_storage_footprint`):**
-  * Raw `movies` table: **47 MB**
-  * HNSW index (`idx_movies_hnsw`): **39 MB**
-  * All indexes combined (HNSW + B-trees): **40 MB**
-  * Total disk space: **87 MB** (roughly 1.85x the table size to make searches ~26x faster).
+- **SQL-Only "More Like This" Test:** Calling `SELECT * FROM find_similar_movies('Road Trip', 5);` returned *College Road Trip* (`0.7548`), *Fast Lane to Malibu* (`0.7532`), *Sex Drive* (`0.7312`), *The Hitcher* (`0.6941`), and *100 Mile Rule* (`0.6921`) directly inside PostgreSQL with no Python post-processing.
+- **Storage Cost (`v_storage_footprint`):**
+  - Raw `movies` table: **47 MB**
+  - HNSW index (`idx_movies_hnsw`): **39 MB**
+  - All indexes combined (HNSW + B-trees): **40 MB**
+  - Total disk space: **87 MB** (~1.85x base table size for ~26x faster typical vector search).
 
 ---
 
@@ -120,18 +120,17 @@ Our system design avoids these 5 concurrency anomalies by maintaining a read-onl
 
 ## 6. Conclusion & Future Improvements
 
-CineFinder shows that PostgreSQL with `pgvector` can handle end-to-end semantic movie recommendations directly inside the database. Using an HNSW index (`ef=40`), our system finds relevant movies across 10,000 records in **`0.81 ms`** with **`0.99` Recall@10**, while keeping standard SQL filtering and safe concurrent reads.
+CineFinder demonstrates that PostgreSQL 16 with `pgvector` can run low-latency semantic movie retrieval, metadata filtering, and graph-based similarity queries directly inside the database. With HNSW at `ef=40`, queries over 10,000 movies run in **`0.81 ms`** at **`0.99` Recall@10** without sacrificing relational SQL ergonomics or concurrent read stability.
 
 **Next Steps:**
-1. **Conversational RAG Explanations:** Connect the retrieved movie plots (`rag_chat.py`) to an LLM so users get natural explanations grounded strictly in our database results.
-2. **Hybrid Keyword + Vector Search:** Combine PostgreSQL full-text search with `pgvector` similarity using Reciprocal Rank Fusion (RRF) so exact actor or director names work just as well as plot descriptions.
-3. **Scaling Up:** Test performance at 100,000+ movies and explore compressed vector types (`halfvec`) to keep memory and disk usage low.
+1. **Conversational RAG Explanations:** Pass retrieved rows and plot summaries (`rag_chat.py`) into an LLM prompt with strict grounding so explanations stay tied to database results.
+2. **Hybrid Lexical + Vector Retrieval:** Combine PostgreSQL full-text search (`tsvector` / `ts_rank`) with `pgvector` cosine distance via Reciprocal Rank Fusion (RRF) for exact names and keywords alongside semantic vibe queries.
+3. **Larger Scale & Vector Compression:** Benchmark beyond 100,000 movies and evaluate `halfvec` / quantization trade-offs to keep memory footprint lean.
 
+---
 
 ## 7. Contributions
 
-
-* **Aditya Paricharak:** PostgreSQL 16 + `pgvector` database setup, bulk data ingestion (`schema_and_load.sql`), 10000-row benchmark runs (`benchmark_and_filters.py`), Flask backend port `5001` configuration and API integration, `README.md` documentation, and GitHub repository management.
-* **Evangeline Madhumitha Amala Andrew:** Developed the frontend interface (`frontend/index.html`, `script.js`, `style.css`), designed the database schema, and contributed to report writing and documentation.
-HNSW/IVFFlat/B-tree indexing and SQL stored functions.(`indexes_and_functions.sql`),
-* **Dave Majeed:** Proposed additional dataset for extra relational tables (languages and actors). Very solid idea that can futher be developed as an extenstion that can bring more complexity to the project.
+- **Aditya Paricharak:** Set up the Dockerized PostgreSQL 16 + `pgvector` environment (`docker-compose.yml`), wrote bulk ingestion (`schema_and_load.sql`), HNSW/IVFFlat/B-tree indexing and SQL stored functions (`indexes_and_functions.sql`), and 10,000-row benchmark scripts (`benchmark_and_filters.py`), wired the Flask backend on port `5001` to the frontend API, and handled `README.md` documentation and GitHub repository workflow.
+- **Evangeline Madhumitha Amala Andrew:** Built the frontend UI (`frontend/index.html`, `script.js`, `style.css`), contributed to database schema design, and helped write and refine project documentation.
+- **Dave Majeed:** Proposed sourcing an additional dataset for extra relational tables (actors and languages), which remains a solid extension idea for expanding relational schema complexity in future work.
