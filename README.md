@@ -1,4 +1,4 @@
-# CineFinder: Building a SQL-First Movie Recommendation Engine with PostgreSQL and pgvector
+# CineFinder: Building a SQL Movie Recommendation Engine with PostgreSQL and pgvector
 
 **Course:** CS 561 — Advanced Database Concepts (Fall 2026)  
 **Group 2:** Aditya Paricharak, Evangeline Madhumitha Amala Andrew, Dave Majeed
