@@ -131,6 +131,6 @@ CineFinder demonstrates that PostgreSQL 16 with `pgvector` can run low-latency s
 
 ## 7. Contributions
 
-- **Aditya Paricharak:** Set up the Dockerized PostgreSQL 16 + `pgvector` environment (`docker-compose.yml`), wrote bulk ingestion (`schema_and_load.sql`), HNSW/IVFFlat/B-tree indexing and SQL stored functions (`indexes_and_functions.sql`), and 10,000-row benchmark scripts (`benchmark_and_filters.py`), wired the Flask backend on port `5001` to the frontend API, and handled `README.md` documentation and GitHub repository workflow.
-- **Evangeline Madhumitha Amala Andrew:** Built the frontend UI (`frontend/index.html`, `script.js`, `style.css`), contributed to database schema design, and helped write and refine project documentation.
+- **Aditya Paricharak:** Set up the Dockerized PostgreSQL 16 + `pgvector` environment (`docker-compose.yml`), wrote bulk ingestion (`schema_and_load.sql`), wired the Flask backend on port `5001` to the frontend API, and handled `README.md` documentation and GitHub repository workflow, and 10,000-row benchmark scripts (`benchmark_and_filters.py`).
+- **Evangeline Madhumitha Amala Andrew:** Built the frontend UI (`frontend/index.html`, `script.js`, `style.css`), contributed to database schema design, and helped write and refine project documentation. HNSW/IVFFlat/B-tree indexing and SQL stored functions (`indexes_and_functions.sql`).
 - **Dave Majeed:** Proposed sourcing an additional dataset for extra relational tables (actors and languages), which remains a solid extension idea for expanding relational schema complexity in future work.
