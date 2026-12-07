@@ -134,4 +134,4 @@ CineFinder shows that PostgreSQL with `pgvector` can handle end-to-end semantic 
 * **Aditya Paricharak:** PostgreSQL 16 + `pgvector` database setup, bulk data ingestion (`schema_and_load.sql`), 10000-row benchmark runs (`benchmark_and_filters.py`), Flask backend port `5001` configuration and API integration, `README.md` documentation, and GitHub repository management.
 * **Evangeline Madhumitha Amala Andrew:** Developed the frontend interface (`frontend/index.html`, `script.js`, `style.css`), designed the database schema, and contributed to report writing and documentation.
 HNSW/IVFFlat/B-tree indexing and SQL stored functions.(`indexes_and_functions.sql`),
-* **Dave Majeed:** Proposed additional dataset for extra relational tables (languages and actors). Very solid idea.
+* **Dave Majeed:** Proposed additional dataset for extra relational tables (languages and actors). Very solid idea that can futher be developed as an extenstion that can bring more complexity to the project.
