@@ -2,6 +2,7 @@
 
 **Course:** CS 561 — Advanced Database Concepts (Fall 2026)  
 **Group 2:** Aditya Paricharak, Evangeline Madhumitha Amala Andrew, Dave Majeed
+
 **Demo Video:** [Watch the CineFinder Demo on YouTube](https://www.youtube.com/watch?v=-WBKSAQjUqo)
 
 ---
@@ -125,3 +126,12 @@ CineFinder shows that PostgreSQL with `pgvector` can handle end-to-end semantic 
 1. **Conversational RAG Explanations:** Connect the retrieved movie plots (`rag_chat.py`) to an LLM so users get natural explanations grounded strictly in our database results.
 2. **Hybrid Keyword + Vector Search:** Combine PostgreSQL full-text search with `pgvector` similarity using Reciprocal Rank Fusion (RRF) so exact actor or director names work just as well as plot descriptions.
 3. **Scaling Up:** Test performance at 100,000+ movies and explore compressed vector types (`halfvec`) to keep memory and disk usage low.
+
+
+## 7. Contributions
+
+
+* **Aditya Paricharak:** PostgreSQL 16 + `pgvector` database setup, bulk data ingestion (`schema_and_load.sql`), 10000-row benchmark runs (`benchmark_and_filters.py`), Flask backend port `5001` configuration and API integration, `README.md` documentation, and GitHub repository management.
+* **Evangeline Madhumitha Amala Andrew:** Developed the frontend interface (`frontend/index.html`, `script.js`, `style.css`), designed the database schema, and contributed to report writing and documentation.
+HNSW/IVFFlat/B-tree indexing and SQL stored functions.(`indexes_and_functions.sql`),
+* **Dave Majeed:** Proposed additional dataset for extra relational tables (languages and actors). Very solid idea.
